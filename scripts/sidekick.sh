@@ -57,6 +57,8 @@ start)
   ;;
 stop)
   launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
+  i=0
+  while running && [ $i -lt 20 ]; do sleep 0.5; i=$((i + 1)); done  # bootout finishes in the background
   echo "stopped"
   ;;
 restart)
