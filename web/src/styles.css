@@ -1,0 +1,109 @@
+:root {
+  --bg: #000;
+  --fg: #e6e6e6;
+  --dim: #6b6b6b;
+  --accent: #ff9f0a;
+  --danger: #ff453a;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, sans-serif;
+  overflow: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Horizontal swipe between pages */
+.pages {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.page {
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  padding: 16px 24px;
+}
+
+.dots {
+  position: fixed;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #333;
+}
+.dot.active {
+  background: var(--dim);
+}
+
+.status {
+  position: fixed;
+  top: 8px;
+  right: 12px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.status-closed,
+.status-unpaired {
+  color: var(--danger);
+}
+
+/* Home */
+.page-home {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.clock {
+  text-align: center;
+}
+.clock-time {
+  font-size: 150px;
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: -4px;
+  font-variant-numeric: tabular-nums;
+}
+.clock-period {
+  font-size: 32px;
+  font-weight: 300;
+  letter-spacing: 0;
+  margin-left: 8px;
+  color: var(--dim);
+}
+.clock-date {
+  margin-top: 12px;
+  font-size: 24px;
+  color: var(--dim);
+}
+
+.placeholder {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  color: #333;
+}
