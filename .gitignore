@@ -1,0 +1,13 @@
+# Local notes
+docs/
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+
+# Web
+node_modules/
+web/dist/
+
+.DS_Store
