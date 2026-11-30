@@ -1,4 +1,4 @@
-"""Bridge to the native helper app (calendar, volume) over a private Unix socket.
+"""Bridge to the native helper app (calendar, volume, mic, deck) over a private Unix socket.
 
 The helper runs only while this collector runs, i.e. while a phone is connected:
 it exits as soon as the socket closes.
@@ -13,11 +13,13 @@ from typing import Any
 
 from ..auth import CONFIG_DIR
 from ..hub import Hub
+from . import deck
 
 APP = Path(__file__).resolve().parents[3] / "native" / "build" / "SidekickHelper.app"
 SOCKET = CONFIG_DIR / "helper.sock"
 CONNECT_TIMEOUT_S = 30
-EVENTS = {"volume", "calendar", "calendar_denied"}
+MAX_LINE = 2 * 1024 * 1024  # app icons arrive as one line
+EVENTS = {"volume", "mic", "calendar", "calendar_denied", "apps"}
 log = logging.getLogger(__name__)
 
 _writer: asyncio.StreamWriter | None = None
@@ -34,7 +36,7 @@ async def run(hub: Hub) -> None:
     SOCKET.unlink(missing_ok=True)
     connected: asyncio.Queue[tuple[asyncio.StreamReader, asyncio.StreamWriter]] = asyncio.Queue()
     server = await asyncio.start_unix_server(
-        lambda r, w: connected.put_nowait((r, w)), path=str(SOCKET)
+        lambda r, w: connected.put_nowait((r, w)), path=str(SOCKET), limit=MAX_LINE
     )
     os.chmod(SOCKET, 0o600)
     writer = None
@@ -46,6 +48,7 @@ async def run(hub: Hub) -> None:
         server.close()  # one helper only
         _writer = writer
         log.info("helper connected")
+        await _send({"cmd": "apps.info", "ids": deck.allowed_apps()})
         while line := await reader.readline():
             try:
                 msg = json.loads(line)
@@ -82,7 +85,26 @@ async def set_mute(hub: Hub, args: dict[str, Any]) -> None:
         await _send({"cmd": "volume.mute", "muted": muted})
 
 
+async def set_mic_mute(hub: Hub, args: dict[str, Any]) -> None:
+    muted = args.get("muted")
+    if type(muted) is bool:
+        await _send({"cmd": "mic.mute", "muted": muted})
+
+
+async def open_app(hub: Hub, args: dict[str, Any]) -> None:
+    app = args.get("id")
+    if app in deck.allowed_apps():
+        await _send({"cmd": "app.open", "id": app})
+
+
+async def lock_screen(hub: Hub, args: dict[str, Any]) -> None:
+    await _send({"cmd": "screen.lock"})
+
+
 ACTIONS = {
     "volume.set": set_volume,
     "volume.mute": set_mute,
+    "mic.mute": set_mic_mute,
+    "app.open": open_app,
+    "screen.lock": lock_screen,
 }

@@ -3,5 +3,15 @@
     "latitude": 19.07,
     "longitude": 72.88,
     "units": "celsius"
+  },
+  "deck": {
+    "apps": [
+      "com.apple.Safari",
+      "com.apple.Terminal",
+      "com.apple.Notes"
+    ],
+    "shortcuts": [
+      "Example Shortcut"
+    ]
   }
 }

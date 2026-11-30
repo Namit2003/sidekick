@@ -1,8 +1,11 @@
 // Sidekick helper: talks to the Sidekick server over a private Unix socket using JSON lines.
 //
-//   helper -> server  {"event": "volume" | "calendar" | "calendar_denied", "data": ...}
-//   server -> helper  {"cmd": "volume.set", "level": 0.0...1.0} | {"cmd": "volume.mute", "muted": bool}
+//   helper -> server  {"event": "volume" | "mic" | "calendar" | "calendar_denied" | "apps", "data": ...}
+//   server -> helper  {"cmd": "volume.set", "level": 0...1} | {"cmd": "volume.mute", "muted": bool}
+//                     {"cmd": "mic.mute", "muted": bool} | {"cmd": "apps.info", "ids": [bundle id]}
+//                     {"cmd": "app.open", "id": bundle id} | {"cmd": "screen.lock"}
 //
+// The server checks every command against its allowlist first.
 // Exits when the socket closes, so it only runs while the server needs it.
 
 import Foundation
@@ -16,6 +19,7 @@ guard CommandLine.arguments.count > 1 else {
 
 let link = Link(socketPath: CommandLine.arguments[1])
 let volume = Volume { level, muted in link.emit("volume", ["level": level, "muted": muted]) }
+let mic = Mic { available, muted in link.emit("mic", ["available": available, "muted": muted]) }
 let calendar = CalendarFeed(
     onEvents: { link.emit("calendar", $0) },
     onDenied: { link.emit("calendar_denied", NSNull()) }
@@ -27,11 +31,20 @@ link.onCommand = { cmd in
         if let level = cmd["level"] as? Double { volume.set(level: Float32(level)) }
     case "volume.mute":
         if let muted = cmd["muted"] as? Bool { volume.set(muted: muted) }
+    case "mic.mute":
+        if let muted = cmd["muted"] as? Bool { mic.set(muted: muted) }
+    case "apps.info":
+        if let ids = cmd["ids"] as? [String] { link.emit("apps", Deck.appInfo(ids)) }
+    case "app.open":
+        if let id = cmd["id"] as? String { Deck.open(id) }
+    case "screen.lock":
+        Deck.lock()
     default:
         break
     }
 }
 
 volume.start()
+mic.start()
 calendar.start()
 RunLoop.main.run()

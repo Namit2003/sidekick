@@ -557,10 +557,98 @@ button {
   text-overflow: ellipsis;
 }
 
-.placeholder {
+/* Deck */
+.deck {
   height: 100%;
   display: grid;
-  place-items: center;
-  font-size: 24px;
-  color: #333;
+  grid-template-columns: 1fr 320px;
+  gap: 32px;
+  padding-bottom: 12px;
+}
+.deck-apps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-content: center;
+  gap: 18px 8px;
+}
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  padding: 0;
+  min-width: 0;
+}
+.app img {
+  width: 68px;
+  height: 68px;
+  transition: transform 0.1s;
+}
+.app span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app:active img {
+  transform: scale(0.88);
+}
+.deck-empty {
+  grid-column: 1 / -1;
+  color: var(--dim);
+  text-align: center;
+}
+.deck-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+}
+.deck-keys {
+  display: flex;
+  gap: 12px;
+}
+.key {
+  flex: 1;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 18px;
+  background: #141414;
+  color: var(--fg);
+  font: inherit;
+  font-size: 16px;
+}
+.key:active {
+  background: #262626;
+}
+.key-on {
+  background: rgba(255, 69, 58, 0.18);
+  color: var(--danger);
+}
+.deck-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.deck-shortcuts button {
+  border: 1px solid #262626;
+  border-radius: 999px;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 14px;
+}
+.deck-shortcuts button:active {
+  background: #262626;
 }

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build native parts into native/build/:
-#   SidekickHelper.app          calendar, volume (our Swift code)
+#   SidekickHelper.app          calendar, volume, mic, deck actions (our Swift code)
 #   MediaRemoteAdapter.framework  Now Playing (pinned submodule, reviewed)
 set -eu
 cd "$(dirname "$0")/.."

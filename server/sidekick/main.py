@@ -17,6 +17,17 @@ AUTH_TIMEOUT_S = 5
 MAX_HOOK_BYTES = 256 * 1024
 
 
+class WebFiles(StaticFiles):
+    """Built dashboard. index.html is always re-checked so a new build shows up on reload;
+    hashed files under assets/ can be cached."""
+
+    async def get_response(self, path: str, scope):  # type: ignore[override]
+        response = await super().get_response(path, scope)
+        if not path.startswith("assets/"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def create_app(token: str, hub: Hub, hook_token: str = "", web_dist: Path = WEB_DIST) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -72,6 +83,6 @@ def create_app(token: str, hub: Hub, hook_token: str = "", web_dist: Path = WEB_
             hub.remove(websocket)
 
     if web_dist.is_dir():
-        app.mount("/", StaticFiles(directory=web_dist, html=True), name="web")
+        app.mount("/", WebFiles(directory=web_dist, html=True), name="web")
 
     return app
