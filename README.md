@@ -1,6 +1,8 @@
 # Sidekick
 
-Turn an Android phone into a small dashboard for your Mac. Plug the phone in with a USB cable, stand it next to your screen, and swipe between three pages:
+Got a spare Android phone in a drawer? Turn it into a desk dashboard for your Mac.
+
+Plug the phone in with a USB cable, stand it next to your screen, and swipe between three pages:
 
 - **Home**: clock, weather, what's playing, volume, calendar and timers.
 - **Dev**: Mac stats (CPU, memory, temperature, power), plus Claude Code and Codex usage and alerts.
