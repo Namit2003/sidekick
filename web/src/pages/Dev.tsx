@@ -1,3 +1,9 @@
+import { System } from "../widgets/System";
+
 export function Dev() {
-  return <div className="placeholder">Dev</div>;
+  return (
+    <div className="dev">
+      <System />
+    </div>
+  );
 }
