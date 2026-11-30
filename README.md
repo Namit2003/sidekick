@@ -2,6 +2,8 @@
 
 Got a spare Android phone in a drawer? Turn it into a desk dashboard for your Mac.
 
+[![Sidekick in 20 seconds](media/claude-brag.jpg)](media/claude-brag.mp4)
+
 Plug the phone in with a USB cable, stand it next to your screen, and swipe between three pages:
 
 - **Home**: clock, weather, what's playing, volume, calendar and timers.

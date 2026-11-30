@@ -1,6 +1,10 @@
 # Local notes
 docs/
 
+# /brag video work
+brag-output/
+brag-output-*/
+
 # Python
 __pycache__/
 .venv/
