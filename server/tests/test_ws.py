@@ -94,3 +94,21 @@ def test_only_allowlisted_actions_run(tmp_path):
         client.portal.call(asyncio.sleep, 0.05)
         ws.__exit__(None, None, None)
     assert calls == [{"n": 1}, {}]
+
+
+def test_publish_skips_unchanged_data():
+    sent = []
+
+    class WS:
+        async def send_json(self, msg):
+            sent.append(msg["data"])
+
+    hub = Hub([], {})
+    hub.clients.add(WS())
+
+    async def go():
+        for value in (1, 1, 1, 2, 2, 1):
+            await hub.publish("t", value)
+
+    asyncio.run(go())
+    assert sent == [1, 2, 1]

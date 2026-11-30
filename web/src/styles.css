@@ -111,6 +111,90 @@ body,
   color: var(--dim);
 }
 
+.home-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Calendar */
+.calendar {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.calendar li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  color: var(--dim);
+  min-width: 0;
+}
+.calendar li.now {
+  color: var(--fg);
+}
+.cal-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.cal-when {
+  flex: none;
+  width: 104px;
+  font-variant-numeric: tabular-nums;
+}
+.cal-title {
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.calendar-empty {
+  font-size: 15px;
+  color: var(--dim);
+}
+
+/* Volume */
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--dim);
+}
+.volume-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+.volume input {
+  flex: 1;
+  height: 40px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+}
+.volume input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--dim) var(--fill), #222 var(--fill));
+}
+.volume input::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--fg);
+}
+
 /* Weather */
 .weather {
   margin-top: 16px;

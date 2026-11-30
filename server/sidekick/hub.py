@@ -29,6 +29,9 @@ class Hub:
         self._tasks: list[asyncio.Task[None]] = []
 
     async def publish(self, topic: str, data: Any) -> None:
+        prev = self.latest.get(topic)
+        if prev is not None and prev["data"] == data:
+            return  # nothing changed; never re-broadcast duplicates
         msg = {"topic": topic, "data": data, "ts": time.time()}
         self.latest[topic] = msg
         for ws in list(self.clients):
