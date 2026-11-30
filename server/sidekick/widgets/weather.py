@@ -44,18 +44,25 @@ def build_url(cfg: dict[str, Any]) -> str | None:
         "timezone": "auto",
         "forecast_days": 1,
     }
-    if cfg.get("units") == "fahrenheit":
-        params["temperature_unit"] = "fahrenheit"
     return f"{URL}?{urllib.parse.urlencode(params)}"
 
 
+def to_f(celsius: float) -> int:
+    return round(celsius * 9 / 5 + 32)
+
+
 def parse(body: dict[str, Any]) -> dict[str, Any]:
+    """Temperatures in °C, plus the same in °F (converted before rounding)."""
     cur, daily = body["current"], body["daily"]
     code = cur["weather_code"]
+    temp, high, low = cur["temperature_2m"], daily["temperature_2m_max"][0], daily["temperature_2m_min"][0]
     return {
-        "temp": round(cur["temperature_2m"]),
-        "high": round(daily["temperature_2m_max"][0]),
-        "low": round(daily["temperature_2m_min"][0]),
+        "temp": round(temp),
+        "high": round(high),
+        "low": round(low),
+        "temp_f": to_f(temp),
+        "high_f": to_f(high),
+        "low_f": to_f(low),
         "condition": CONDITIONS.get(code, "—"),
         "code": code,
         "is_day": bool(cur["is_day"]),

@@ -1,7 +1,15 @@
 import { Icon } from "../app/Icon";
 import { useTopic } from "../app/socket";
 
-type Weather = { temp: number; high: number; low: number; condition: string };
+type Weather = {
+  temp: number;
+  high: number;
+  low: number;
+  temp_f: number;
+  high_f: number;
+  low_f: number;
+  condition: string;
+};
 
 export function Weather() {
   const w = useTopic<Weather>("weather");
@@ -12,9 +20,13 @@ export function Weather() {
   return (
     <div className="weather">
       <Icon name={icon} size={19} />
-      <span className="weather-temp">{w.temp}°</span>
+      <span className="weather-temp">
+        {w.temp_f}°F <span className="weather-alt">{w.temp}°C</span>
+      </span>
       <span className="weather-cond">{w.condition}</span>
-      <span className="weather-range">H {w.high}° / L {w.low}°</span>
+      <span className="weather-range">
+        H {w.high_f}° / L {w.low_f}°F · {w.high}° / {w.low}°C
+      </span>
     </div>
   );
 }

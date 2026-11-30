@@ -308,6 +308,7 @@ button {
 .weather svg { flex: none; color: var(--accent); }
 .weather-temp { color: var(--fg); font-size: 18px; font-weight: 620; font-variant-numeric: tabular-nums; }
 .weather-range { white-space: nowrap; }
+.weather-alt { color: var(--dim); font-size: 14px; font-weight: 500; margin-left: 4px; }
 
 /* Shared player */
 .media-panel {

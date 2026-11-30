@@ -12,7 +12,7 @@ type Event = {
 };
 
 const MAX_SHOWN = 3;
-const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", hour12: true });
 const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 
 function localDay(date: Date): number {

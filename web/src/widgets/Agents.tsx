@@ -10,7 +10,7 @@ export type Agents = Record<"claude" | "codex", { quota: Quota | null; sessions:
 
 const LABELS = { claude: "Claude Code", codex: "Codex" } as const;
 const MAX_SESSIONS = 3;
-const resetFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+const resetFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
 function QuotaRow({ label, w, now }: { label: string; w?: Window; now: number }) {
   if (!w) return null;

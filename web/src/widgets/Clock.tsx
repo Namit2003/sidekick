@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 
-const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", hour12: true });
 const dateFmt = new Intl.DateTimeFormat(undefined, {
   weekday: "long",
   day: "numeric",
