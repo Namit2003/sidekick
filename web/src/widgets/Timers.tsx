@@ -79,12 +79,14 @@ export function Timers() {
             : sendAction(paused ? "timer.resume" : "timer.pause", { id: t.id });
         return (
           <div key={t.id} className={`timer ${done ? "done" : ""} ${paused ? "paused" : ""}`}>
-            <button className="timer-main" onClick={tap}>
+            <button className="timer-main" onClick={tap}
+              aria-label={done ? "Dismiss timer" : `${paused ? "Resume" : "Pause"} ${t.label || "timer"}, ${fmt(remaining)} remaining`}>
               {t.label && <span className="timer-label">{t.label}</span>}
               <span className="timer-time">{done ? "Done" : fmt(remaining)}</span>
             </button>
             {!done && (
-              <button className="timer-x" onClick={() => sendAction("timer.cancel", { id: t.id })}>
+              <button className="timer-x" aria-label={`Cancel ${t.label || "timer"}`}
+                onClick={() => sendAction("timer.cancel", { id: t.id })}>
                 ×
               </button>
             )}
@@ -101,7 +103,7 @@ export function Timers() {
               sendAction("timer.start", p);
             }}
           >
-            {p.label ? `${p.label} ${p.minutes}` : `${p.minutes}m`}
+            {p.label ? `${p.label} ${p.minutes}m` : `${p.minutes}m`}
           </button>
         ))}
     </div>

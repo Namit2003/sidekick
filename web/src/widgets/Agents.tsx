@@ -23,6 +23,7 @@ function QuotaRow({ label, w, now }: { label: string; w?: Window; now: number })
   if (!w) return null;
   const expired = !!w.resets_at && w.resets_at * 1000 <= now;
   const used = expired ? 0 : w.used;
+  const reset = resetsIn(w.resets_at, now);
   return (
     <div className="quota">
       <span className="quota-label">{label}</span>
@@ -30,7 +31,7 @@ function QuotaRow({ label, w, now }: { label: string; w?: Window; now: number })
         <div style={{ width: `${Math.min(100, used)}%` }} />
       </div>
       <span className="quota-pct">{expired ? "–" : `${used}%`}</span>
-      <span className="quota-reset">{resetsIn(w.resets_at, now)}</span>
+      <span className="quota-reset" title={reset}>{reset}</span>
     </div>
   );
 }
@@ -38,9 +39,9 @@ function QuotaRow({ label, w, now }: { label: string; w?: Window; now: number })
 function AgentCard({ agent, data, now }: { agent: keyof typeof LABELS; data: Agents["claude"]; now: number }) {
   const q = data.quota;
   return (
-    <div className="agent">
+    <section className={`panel agent agent-${agent}`}>
       <div className="agent-head">
-        <span>{LABELS[agent]}</span>
+        <h2 className="agent-name"><span className="agent-mark" aria-hidden="true" />{LABELS[agent]}</h2>
         {q?.credits !== undefined && <span className="agent-meta">{q.credits} credits</span>}
       </div>
       {q ? (
@@ -55,13 +56,13 @@ function AgentCard({ agent, data, now }: { agent: keyof typeof LABELS; data: Age
         {data.sessions.slice(0, MAX_SESSIONS).map((s) => (
           <li key={s.id} className={s.alert ? `alert-${s.alert.kind}` : s.status}>
             <span className="session-dot" />
-            <span className="session-project">{s.project || s.name || "session"}</span>
-            <span className="session-note">{s.alert ? s.alert.message : s.status === "working" ? "working" : ""}</span>
+            <span className="session-project" title={s.project || s.name}>{s.project || s.name || "Session"}</span>
+            <span className="session-note" title={s.alert?.message}>{s.alert ? s.alert.message : s.status === "working" ? "Working" : "Idle"}</span>
           </li>
         ))}
         {data.sessions.length === 0 && <li className="agent-empty">No active sessions</li>}
       </ul>
-    </div>
+    </section>
   );
 }
 
@@ -72,7 +73,7 @@ export function AgentsPanel() {
     const id = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(id);
   }, []);
-  if (!agents) return null;
+  if (!agents) return <div className="panel agents-empty">Waiting for agent activity…</div>;
   return (
     <div className="agents">
       <AgentCard agent="claude" data={agents.claude} now={now} />

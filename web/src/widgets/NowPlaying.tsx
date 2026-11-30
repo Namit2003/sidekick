@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Icon } from "../app/Icon";
 import { sendAction, useTopic } from "../app/socket";
 
 type NowPlaying = {
@@ -28,28 +29,32 @@ export function NowPlaying() {
     return () => clearInterval(id);
   }, [np?.playing]);
 
-  if (!np) return null;
+  if (!np) return <p className="np-empty">{np === null ? "Nothing playing" : "Waiting for media…"}</p>;
   const pos = position(np, now);
   const progress = pos !== null && np.duration ? pos / np.duration : null;
 
   return (
     <div className="np">
       <div className="np-row">
-        {np.artwork ? <img className="np-art" src={np.artwork} alt="" /> : <div className="np-art" />}
+        {np.artwork ? (
+          <img className="np-art" src={np.artwork} alt="" />
+        ) : (
+          <span className="np-art np-art-fallback"><Icon name="music" size={21} /></span>
+        )}
         <div className="np-info">
-          <div className="np-title">{np.title}</div>
-          <div className="np-artist">{np.artist}</div>
-          <div className="np-controls">
-            <button onClick={() => sendAction("media.prev")} aria-label="Previous">
-              <Icon d="M6 6h2v12H6zM9.5 12L18 6v12z" />
-            </button>
-            <button className="np-play" onClick={() => sendAction("media.toggle")} aria-label="Play or pause">
-              <Icon d={np.playing ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z"} />
-            </button>
-            <button onClick={() => sendAction("media.next")} aria-label="Next">
-              <Icon d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" />
-            </button>
-          </div>
+          <div className="np-title" title={np.title}>{np.title}</div>
+          <div className="np-artist" title={np.artist}>{np.artist}</div>
+        </div>
+        <div className="np-controls">
+          <button onClick={() => sendAction("media.prev")} aria-label="Previous track">
+            <TransportIcon d="M6 6h2v12H6zM9.5 12L18 6v12z" />
+          </button>
+          <button className="np-play" onClick={() => sendAction("media.toggle")} aria-label={np.playing ? "Pause" : "Play"}>
+            <TransportIcon d={np.playing ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5v14l11-7z"} />
+          </button>
+          <button onClick={() => sendAction("media.next")} aria-label="Next track">
+            <TransportIcon d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" />
+          </button>
         </div>
       </div>
       {progress !== null && (
@@ -61,9 +66,9 @@ export function NowPlaying() {
   );
 }
 
-function Icon({ d }: { d: string }) {
+function TransportIcon({ d }: { d: string }) {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
       <path d={d} />
     </svg>
   );

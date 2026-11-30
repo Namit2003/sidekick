@@ -1,25 +1,30 @@
+import { Icon } from "../app/Icon";
 import { Calendar } from "../widgets/Calendar";
 import { Clock } from "../widgets/Clock";
-import { NowPlaying } from "../widgets/NowPlaying";
+import { MediaPanel } from "../widgets/MediaPanel";
 import { Timers } from "../widgets/Timers";
-import { Volume } from "../widgets/Volume";
 import { Weather } from "../widgets/Weather";
 
 export function Home() {
   return (
     <div className="home">
       <div className="home-main">
-        <Clock />
-        <Weather />
+        <div className="clock-panel">
+          <div className="clock-dial" aria-hidden="true" />
+          <Clock />
+          <Weather />
+        </div>
+        <section className="panel timer-panel">
+          <h2 className="panel-title"><Icon name="timer" size={16} /> Timers</h2>
+          <Timers />
+        </section>
       </div>
       <div className="home-side">
-        <NowPlaying />
-        <Volume />
-        <Calendar />
-      </div>
-      <div className="home-bottom">
-        <div />
-        <Timers />
+        <MediaPanel />
+        <section className="panel calendar-panel">
+          <h2 className="panel-title"><Icon name="calendar" size={16} /> Calendar</h2>
+          <Calendar />
+        </section>
       </div>
     </div>
   );

@@ -32,6 +32,7 @@ export function Volume() {
         <SpeakerIcon level={level} />
       </button>
       <input
+        aria-label="Mac volume"
         type="range"
         min={0}
         max={1}
@@ -41,13 +42,14 @@ export function Volume() {
         onChange={(e) => onInput(Number(e.target.value))}
         onPointerUp={(e) => onInput(Number(e.currentTarget.value), true)}
       />
+      <span className="volume-value" aria-hidden="true">{Math.round(level * 100)}%</span>
     </div>
   );
 }
 
 function SpeakerIcon({ level }: { level: number }) {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" />
       {level === 0 ? (
         <path d="M17 9l5 5m0-5l-5 5" strokeLinecap="round" />

@@ -36,20 +36,23 @@ export function Calendar() {
   }, []);
 
   if (denied) return <div className="calendar-empty">Calendar access denied</div>;
-  if (!events) return null;
+  if (!events) return <div className="calendar-empty">Waiting for calendar…</div>;
 
   const upcoming = events.filter((e) => e.end * 1000 > now.getTime()).slice(0, MAX_SHOWN);
   if (!upcoming.length) return <div className="calendar-empty">No upcoming events</div>;
 
   return (
     <ul className="calendar">
-      {upcoming.map((e) => (
-        <li key={`${e.start}-${e.title}`} className={when(e, now) === "Now" ? "now" : ""}>
-          <span className="cal-dot" style={{ background: e.color }} />
-          <span className="cal-when">{when(e, now)}</span>
-          <span className="cal-title">{e.title}</span>
-        </li>
-      ))}
+      {upcoming.map((e) => {
+        const time = when(e, now);
+        return (
+          <li key={`${e.start}-${e.title}`} className={time === "Now" ? "now" : ""}>
+            <span className="cal-dot" style={{ background: e.color }} aria-hidden="true" />
+            <span className="cal-when" title={time}>{time}</span>
+            <span className="cal-title" title={e.title}>{e.title}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
