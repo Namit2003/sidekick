@@ -13,7 +13,7 @@ GOOD_ORIGIN = {"origin": "http://localhost:8765"}
 
 def make_client(tmp_path, collectors=(), actions=None):
     hub = Hub(list(collectors), actions or {})
-    return TestClient(create_app(TOKEN, hub, web_dist=tmp_path / "missing")), hub
+    return TestClient(create_app(TOKEN, hub, "hook-secret", web_dist=tmp_path / "missing")), hub
 
 
 @pytest.fixture

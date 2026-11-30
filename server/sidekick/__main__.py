@@ -14,8 +14,9 @@ def main() -> None:
     token = auth.load_or_create_token()
     if adb.connect_phone(PORT, token):
         logging.info("phone connected over USB")
+    hook_token = auth.load_or_create_hook_token()
     hub = Hub(widgets.COLLECTORS, widgets.ACTIONS)
-    uvicorn.run(create_app(token, hub), host="127.0.0.1", port=PORT, log_level="warning")
+    uvicorn.run(create_app(token, hub, hook_token), host="127.0.0.1", port=PORT, log_level="warning")
 
 
 if __name__ == "__main__":

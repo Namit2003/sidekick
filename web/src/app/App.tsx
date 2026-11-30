@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Deck } from "../pages/Deck";
 import { Dev } from "../pages/Dev";
 import { Home } from "../pages/Home";
+import { AlertBanner } from "../widgets/Agents";
 import { connect, useStatus } from "./socket";
 import { keepAwake } from "./wakeLock";
 
 const PAGES = [Home, Dev, Deck];
+const DEV_PAGE = 1;
 
 export function App() {
   const status = useStatus();
@@ -34,6 +36,13 @@ export function App() {
           <span key={i} className={i === page ? "dot active" : "dot"} />
         ))}
       </div>
+      <AlertBanner
+        hidden={page === DEV_PAGE}
+        onOpen={() => {
+          const el = pagesRef.current;
+          el?.scrollTo({ left: DEV_PAGE * el.clientWidth, behavior: "smooth" });
+        }}
+      />
       {status !== "open" && <div className={`status status-${status}`}>{status}</div>}
     </>
   );

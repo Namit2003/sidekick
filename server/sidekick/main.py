@@ -4,19 +4,39 @@ import asyncio
 import json
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
 from . import auth
 from .hub import Hub
+from .widgets import agents
 
 PORT = 8765
 WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
 AUTH_TIMEOUT_S = 5
+MAX_HOOK_BYTES = 256 * 1024
 
 
-def create_app(token: str, hub: Hub, web_dist: Path = WEB_DIST) -> FastAPI:
+def create_app(token: str, hub: Hub, hook_token: str = "", web_dist: Path = WEB_DIST) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.post("/hooks/{agent}/{kind}")
+    async def hook(agent: str, kind: str, request: Request) -> Response:
+        # Hooks come from curl on this Mac: no browser Origin, and they carry the hook token.
+        if request.headers.get("origin") is not None or not hook_token:
+            return Response(status_code=403)
+        if not auth.token_ok(request.headers.get(auth.HOOK_HEADER), hook_token):
+            return Response(status_code=403)
+        body = await request.body()
+        if len(body) > MAX_HOOK_BYTES:
+            return Response(status_code=413)
+        try:
+            data = json.loads(body)
+        except ValueError:
+            return Response(status_code=400)
+        if not isinstance(data, dict) or not agents.ingest(agent, kind, data):
+            return Response(status_code=404)
+        return Response(status_code=204)
 
     @app.websocket("/ws")
     async def ws(websocket: WebSocket) -> None:
