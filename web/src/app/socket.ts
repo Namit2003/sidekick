@@ -1,7 +1,10 @@
-// One WebSocket to the Mac. Authenticates with the pairing token and reconnects.
+// One WebSocket to the Mac: authenticates with the pairing token, keeps the latest
+// value per topic for widgets, sends actions, and reconnects with backoff.
+
+import { useSyncExternalStore } from "react";
 
 export type Status = "connecting" | "open" | "closed" | "unpaired";
-export type Message = { topic: string; data: unknown; ts: number };
+type Message = { topic: string; data: unknown; ts: number };
 
 const TOKEN_KEY = "sidekick.token";
 
@@ -25,32 +28,61 @@ function readToken(): string | null {
   }
 }
 
-export function connect(
-  onStatus: (s: Status) => void,
-  onMessage: (m: Message) => void,
-): () => void {
-  let ws: WebSocket | null = null;
+// --- store ---
+const latest = new Map<string, unknown>();
+let status: Status = "connecting";
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+export function useTopic<T>(topic: string): T | undefined {
+  return useSyncExternalStore(subscribe, () => latest.get(topic) as T | undefined);
+}
+
+export function useStatus(): Status {
+  return useSyncExternalStore(subscribe, () => status);
+}
+
+// --- connection ---
+let ws: WebSocket | null = null;
+
+export function sendAction(id: string, args: Record<string, unknown> = {}): void {
+  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "action", id, args }));
+}
+
+export function connect(): () => void {
   let retry = 0;
   let timer: number | undefined;
   let stopped = false;
+  const setStatus = (s: Status) => {
+    status = s;
+    notify();
+  };
 
   const open = () => {
     const token = readToken();
-    if (!token) return onStatus("unpaired");
-    onStatus("connecting");
-    ws = new WebSocket(`ws://${location.host}/ws`);
-    ws.onopen = () => ws?.send(JSON.stringify({ type: "auth", token }));
-    ws.onmessage = (e) => {
-      retry = 0;
+    if (!token) return setStatus("unpaired");
+    setStatus("connecting");
+    const sock = new WebSocket(`ws://${location.host}/ws`);
+    ws = sock;
+    sock.onopen = () => sock.send(JSON.stringify({ type: "auth", token }));
+    sock.onmessage = (e) => {
       const msg = JSON.parse(e.data) as Message;
-      if (msg.topic === "hello") onStatus("open");
-      onMessage(msg);
+      if (msg.topic === "hello") {
+        retry = 0;
+        return setStatus("open");
+      }
+      latest.set(msg.topic, msg.data);
+      notify();
     };
-    ws.onclose = () => {
-      onStatus("closed");
+    sock.onclose = () => {
+      if (ws === sock) ws = null;
+      setStatus("closed");
       if (stopped) return;
-      const delay = Math.min(1000 * 2 ** retry++, 15000);
-      timer = window.setTimeout(open, delay);
+      timer = window.setTimeout(open, Math.min(1000 * 2 ** retry++, 15000));
     };
   };
 

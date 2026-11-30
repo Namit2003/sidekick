@@ -1,23 +1,37 @@
+import asyncio
+
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from sidekick.hub import Hub
 from sidekick.main import create_app
 
 TOKEN = "test-token"
 GOOD_ORIGIN = {"origin": "http://localhost:8765"}
 
 
+def make_client(tmp_path, collectors=(), actions=None):
+    hub = Hub(list(collectors), actions or {})
+    return TestClient(create_app(TOKEN, hub, web_dist=tmp_path / "missing")), hub
+
+
 @pytest.fixture
 def client(tmp_path):
-    return TestClient(create_app(TOKEN, web_dist=tmp_path / "missing"))
+    return make_client(tmp_path)[0]
+
+
+def authed(client):
+    ws = client.websocket_connect("/ws", headers=GOOD_ORIGIN)
+    conn = ws.__enter__()
+    conn.send_json({"type": "auth", "token": TOKEN})
+    assert conn.receive_json()["topic"] == "hello"
+    return ws, conn
 
 
 def test_valid_token_gets_hello(client):
-    with client.websocket_connect("/ws", headers=GOOD_ORIGIN) as ws:
-        ws.send_json({"type": "auth", "token": TOKEN})
-        msg = ws.receive_json()
-    assert msg["topic"] == "hello"
+    ws, _ = authed(client)
+    ws.__exit__(None, None, None)
 
 
 def test_wrong_token_is_closed(client):
@@ -41,3 +55,42 @@ def test_bad_origin_is_rejected(client, origin):
     with pytest.raises(WebSocketDisconnect):
         with client.websocket_connect("/ws", headers=headers):
             pass
+
+
+def test_collector_runs_while_connected_and_publishes(tmp_path):
+    state = {"cancelled": False}
+
+    async def ticker(hub):
+        try:
+            await hub.publish("tick", 1)
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            state["cancelled"] = True
+            raise
+
+    client, hub = make_client(tmp_path, collectors=[ticker])
+    with client:
+        ws, conn = authed(client)
+        msg = conn.receive_json()
+        assert (msg["topic"], msg["data"]) == ("tick", 1)
+        ws.__exit__(None, None, None)
+        client.portal.call(asyncio.sleep, 0.05)
+    assert state["cancelled"]
+    assert hub.latest["tick"]["data"] == 1
+
+
+def test_only_allowlisted_actions_run(tmp_path):
+    calls = []
+
+    async def ping(args):
+        calls.append(args)
+
+    client, _ = make_client(tmp_path, actions={"ping": ping})
+    with client:
+        ws, conn = authed(client)
+        conn.send_json({"type": "action", "id": "ping", "args": {"n": 1}})
+        conn.send_json({"type": "action", "id": "rm -rf /", "args": {}})
+        conn.send_json({"type": "action", "id": "ping", "args": "not a dict"})
+        client.portal.call(asyncio.sleep, 0.05)
+        ws.__exit__(None, None, None)
+    assert calls == [{"n": 1}, {}]

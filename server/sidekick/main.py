@@ -2,20 +2,20 @@
 
 import asyncio
 import json
-import time
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 
 from . import auth
+from .hub import Hub
 
 PORT = 8765
 WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
 AUTH_TIMEOUT_S = 5
 
 
-def create_app(token: str, web_dist: Path = WEB_DIST) -> FastAPI:
+def create_app(token: str, hub: Hub, web_dist: Path = WEB_DIST) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.websocket("/ws")
@@ -36,18 +36,22 @@ def create_app(token: str, web_dist: Path = WEB_DIST) -> FastAPI:
             await websocket.close(code=1008)
             return
 
-        await send(websocket, "hello", {"version": "0.1.0"})
+        await websocket.send_json({"topic": "hello", "data": {"version": "0.1.0"}, "ts": 0})
+        await hub.add(websocket)
         try:
             while True:
-                await websocket.receive_text()  # actions and subscriptions come later
+                try:
+                    msg = json.loads(await websocket.receive_text())
+                except ValueError:
+                    continue
+                if isinstance(msg, dict) and msg.get("type") == "action":
+                    await hub.run_action(msg.get("id"), msg.get("args"))
         except WebSocketDisconnect:
             pass
+        finally:
+            hub.remove(websocket)
 
     if web_dist.is_dir():
         app.mount("/", StaticFiles(directory=web_dist, html=True), name="web")
 
     return app
-
-
-async def send(websocket: WebSocket, topic: str, data: object) -> None:
-    await websocket.send_json({"topic": topic, "data": data, "ts": time.time()})

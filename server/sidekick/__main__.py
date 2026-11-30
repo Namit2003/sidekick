@@ -4,7 +4,8 @@ import logging
 
 import uvicorn
 
-from . import adb, auth
+from . import adb, auth, widgets
+from .hub import Hub
 from .main import PORT, create_app
 
 
@@ -13,7 +14,8 @@ def main() -> None:
     token = auth.load_or_create_token()
     if adb.connect_phone(PORT, token):
         logging.info("phone connected over USB")
-    uvicorn.run(create_app(token), host="127.0.0.1", port=PORT, log_level="warning")
+    hub = Hub(widgets.COLLECTORS, widgets.ACTIONS)
+    uvicorn.run(create_app(token, hub), host="127.0.0.1", port=PORT, log_level="warning")
 
 
 if __name__ == "__main__":

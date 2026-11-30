@@ -2,17 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { Deck } from "../pages/Deck";
 import { Dev } from "../pages/Dev";
 import { Home } from "../pages/Home";
-import { connect, type Status } from "./socket";
+import { connect, useStatus } from "./socket";
 import { keepAwake } from "./wakeLock";
 
 const PAGES = [Home, Dev, Deck];
 
 export function App() {
-  const [status, setStatus] = useState<Status>("connecting");
+  const status = useStatus();
   const [page, setPage] = useState(0);
   const pagesRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => connect(setStatus, () => {}), []);
+  useEffect(() => connect(), []);
   useEffect(() => keepAwake(), []);
 
   const onScroll = () => {
