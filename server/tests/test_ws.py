@@ -82,7 +82,7 @@ def test_collector_runs_while_connected_and_publishes(tmp_path):
 def test_only_allowlisted_actions_run(tmp_path):
     calls = []
 
-    async def ping(args):
+    async def ping(hub, args):
         calls.append(args)
 
     client, _ = make_client(tmp_path, actions={"ping": ping})

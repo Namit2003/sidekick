@@ -1,5 +1,7 @@
 """The explicit list of widgets: what collects data and which actions the phone may call."""
 
-COLLECTORS = []
+from . import timers
 
-ACTIONS = {}
+COLLECTORS = [timers.run]
+
+ACTIONS = {**timers.ACTIONS}

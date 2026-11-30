@@ -1,0 +1,109 @@
+import { useEffect, useRef, useState } from "react";
+import { sendAction, useTopic } from "../app/socket";
+
+type Timer = {
+  id: number;
+  label: string;
+  duration: number;
+  ends_at: number | null;
+  remaining: number | null;
+};
+
+const PRESETS = [
+  { minutes: 5, label: "" },
+  { minutes: 15, label: "" },
+  { minutes: 25, label: "Focus" },
+];
+const MAX_TIMERS = 5;
+
+function fmt(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+function left(t: Timer, now: number): number {
+  return t.ends_at === null ? (t.remaining ?? 0) : t.ends_at - now / 1000;
+}
+
+// A short beep; the AudioContext is created on the first tap so the browser allows it.
+let audio: AudioContext | null = null;
+function unlockAudio() {
+  audio ??= new AudioContext();
+}
+function beep() {
+  if (!audio) return;
+  for (let i = 0; i < 3; i++) {
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.frequency.value = 880;
+    gain.gain.value = 0.2;
+    osc.connect(gain).connect(audio.destination);
+    const at = audio.currentTime + i * 0.4;
+    osc.start(at);
+    osc.stop(at + 0.2);
+  }
+}
+
+export function Timers() {
+  const timers = useTopic<Timer[]>("timers") ?? [];
+  const [now, setNow] = useState(Date.now());
+  const beeped = useRef(new Set<number>());
+
+  useEffect(() => {
+    if (!timers.some((t) => t.ends_at !== null)) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [timers]);
+
+  useEffect(() => {
+    for (const t of timers) {
+      if (t.ends_at !== null && left(t, now) <= 0 && !beeped.current.has(t.id)) {
+        beeped.current.add(t.id);
+        beep();
+      }
+    }
+  }, [timers, now]);
+
+  return (
+    <div className="timers">
+      {timers.map((t) => {
+        const remaining = left(t, now);
+        const done = remaining <= 0;
+        const paused = t.ends_at === null;
+        const tap = () =>
+          done
+            ? sendAction("timer.cancel", { id: t.id })
+            : sendAction(paused ? "timer.resume" : "timer.pause", { id: t.id });
+        return (
+          <div key={t.id} className={`timer ${done ? "done" : ""} ${paused ? "paused" : ""}`}>
+            <button className="timer-main" onClick={tap}>
+              {t.label && <span className="timer-label">{t.label}</span>}
+              <span className="timer-time">{done ? "Done" : fmt(remaining)}</span>
+            </button>
+            {!done && (
+              <button className="timer-x" onClick={() => sendAction("timer.cancel", { id: t.id })}>
+                ×
+              </button>
+            )}
+          </div>
+        );
+      })}
+      {timers.length < MAX_TIMERS &&
+        PRESETS.map((p) => (
+          <button
+            key={p.minutes}
+            className="chip"
+            onClick={() => {
+              unlockAudio();
+              sendAction("timer.start", p);
+            }}
+          >
+            {p.label ? `${p.label} ${p.minutes}` : `${p.minutes}m`}
+          </button>
+        ))}
+    </div>
+  );
+}

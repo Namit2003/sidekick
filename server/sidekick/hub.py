@@ -20,7 +20,7 @@ class Hub:
     def __init__(
         self,
         collectors: list[Callable[["Hub"], Awaitable[None]]],
-        actions: dict[str, Callable[[dict[str, Any]], Awaitable[None]]],
+        actions: dict[str, Callable[["Hub", dict[str, Any]], Awaitable[None]]],
     ) -> None:
         self.collectors = collectors
         self.actions = actions
@@ -57,7 +57,7 @@ class Hub:
             log.warning("rejected unknown action %r", action_id)
             return
         try:
-            await handler(args if isinstance(args, dict) else {})
+            await handler(self, args if isinstance(args, dict) else {})
         except Exception:
             log.exception("action %s failed", action_id)
 

@@ -71,33 +71,118 @@ body,
 }
 
 /* Home */
-.page-home {
+.home {
   height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 12px 24px;
+  padding-bottom: 12px;
+}
+.home-main {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
 }
-.clock {
-  text-align: center;
+.home-bottom {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 16px;
 }
 .clock-time {
-  font-size: 150px;
+  font-size: 120px;
   font-weight: 200;
   line-height: 1;
   letter-spacing: -4px;
   font-variant-numeric: tabular-nums;
 }
 .clock-period {
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 300;
   letter-spacing: 0;
   margin-left: 8px;
   color: var(--dim);
 }
 .clock-date {
-  margin-top: 12px;
-  font-size: 24px;
+  margin-top: 8px;
+  font-size: 22px;
   color: var(--dim);
+}
+
+/* Buttons */
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.chip {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: #141414;
+  color: var(--dim);
+  font-size: 16px;
+}
+.chip:active {
+  background: #262626;
+}
+
+/* Timers */
+.timers {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: end;
+}
+.timer {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  border-radius: 20px;
+  background: #141414;
+}
+.timer-main {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  height: 100%;
+  padding: 0 4px 0 16px;
+}
+.timer-label {
+  font-size: 13px;
+  color: var(--dim);
+}
+.timer-time {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.timer-x {
+  width: 36px;
+  height: 100%;
+  font-size: 20px;
+  color: var(--dim);
+}
+.timer.paused .timer-time {
+  color: var(--dim);
+}
+.timer.done {
+  background: var(--accent);
+  color: #000;
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+.timer.done .timer-main {
+  padding-right: 16px;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.4;
+  }
 }
 
 .placeholder {
