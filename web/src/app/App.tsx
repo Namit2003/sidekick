@@ -44,10 +44,7 @@ export function App() {
   return (
     <div className="screen" style={care.style} onPointerDownCapture={care.onPointerDown}>
       <header className="masthead">
-        <div className="brand">
-          <span className="brand-icon"><Icon name="sidekick" size={19} /></span>
-          <span>Sidekick</span>
-        </div>
+        <div className="brand"><Icon name="sidekick" size={19} /> Sidekick</div>
         <nav className="page-nav" aria-label="Dashboard pages">
           {PAGES.map(({ name, icon }, i) => (
             <button key={name} type="button" aria-controls={`page-${icon}`}
@@ -57,12 +54,14 @@ export function App() {
             </button>
           ))}
         </nav>
-        <div className={`status status-${status}`} role="status">
-          <span className="status-dot" />
-          <span>{STATUS_LABELS[status]}</span>
+        <div className="connection">
+          <AlertBanner hidden={page === DEV_PAGE} onOpen={() => openPage(DEV_PAGE)} />
+          <div className={`status status-${status}`} role="status" title={STATUS_LABELS[status]}>
+            <span className="status-dot" />
+            <span className="status-label">{STATUS_LABELS[status]}</span>
+          </div>
         </div>
       </header>
-      <AlertBanner hidden={page === DEV_PAGE} onOpen={() => openPage(DEV_PAGE)} />
       <div className="pages" ref={pagesRef} onScroll={onScroll}>
         {PAGES.map(({ name, icon, View }, i) => (
           <section className="page" id={`page-${icon}`} key={name} aria-label={name} inert={i !== page}>

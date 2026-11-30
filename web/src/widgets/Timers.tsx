@@ -69,43 +69,56 @@ export function Timers() {
 
   return (
     <div className="timers">
-      {timers.map((t) => {
-        const remaining = left(t, now);
-        const done = remaining <= 0;
-        const paused = t.ends_at === null;
-        const tap = () =>
-          done
-            ? sendAction("timer.cancel", { id: t.id })
-            : sendAction(paused ? "timer.resume" : "timer.pause", { id: t.id });
-        return (
-          <div key={t.id} className={`timer ${done ? "done" : ""} ${paused ? "paused" : ""}`}>
-            <button className="timer-main" onClick={tap}
-              aria-label={done ? "Dismiss timer" : `${paused ? "Resume" : "Pause"} ${t.label || "timer"}, ${fmt(remaining)} remaining`}>
-              {t.label && <span className="timer-label">{t.label}</span>}
-              <span className="timer-time">{done ? "Done" : fmt(remaining)}</span>
+      {timers.length > 0 && (
+        <div className="timer-list">
+          {timers.map((t) => {
+            const remaining = left(t, now);
+            const done = remaining <= 0;
+            const paused = t.ends_at === null;
+            const countdown = fmt(remaining);
+            const progress = done ? 1 : Math.min(1, Math.max(0, remaining / t.duration));
+            const tap = () =>
+              done
+                ? sendAction("timer.cancel", { id: t.id })
+                : sendAction(paused ? "timer.resume" : "timer.pause", { id: t.id });
+            return (
+              <div key={t.id} className={`timer ${done ? "done" : ""} ${paused ? "paused" : ""}`}>
+                <button className="timer-main" onClick={tap}
+                  aria-label={done ? "Dismiss timer" : `${paused ? "Resume" : "Pause"} ${t.label || "timer"}, ${countdown} remaining`}>
+                  <span className="timer-time">{done ? "Done" : countdown}</span>
+                  {(t.label || (paused && !done)) && (
+                    <span className="timer-label">{[t.label, paused && !done && "Paused"].filter(Boolean).join(" · ")}</span>
+                  )}
+                </button>
+                {!done && (
+                  <button className="timer-x" aria-label={`Cancel ${t.label || "timer"}`}
+                    onClick={() => sendAction("timer.cancel", { id: t.id })}>
+                    ×
+                  </button>
+                )}
+                <span className="timer-progress" style={{ width: `${progress * 100}%` }} aria-hidden="true" />
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {timers.length < MAX_TIMERS && (
+        <div className="timer-presets">
+          {PRESETS.map((p) => (
+            <button
+              key={p.minutes}
+              className={`chip ${p.label ? "chip-focus" : ""}`}
+              onClick={() => {
+                unlockAudio();
+                sendAction("timer.start", p);
+              }}
+            >
+              <span>{p.minutes} <small>min</small></span>
+              {p.label && <span className="chip-label">{p.label}</span>}
             </button>
-            {!done && (
-              <button className="timer-x" aria-label={`Cancel ${t.label || "timer"}`}
-                onClick={() => sendAction("timer.cancel", { id: t.id })}>
-                ×
-              </button>
-            )}
-          </div>
-        );
-      })}
-      {timers.length < MAX_TIMERS &&
-        PRESETS.map((p) => (
-          <button
-            key={p.minutes}
-            className="chip"
-            onClick={() => {
-              unlockAudio();
-              sendAction("timer.start", p);
-            }}
-          >
-            {p.label ? `${p.label} ${p.minutes}m` : `${p.minutes}m`}
-          </button>
-        ))}
+          ))}
+        </div>
+      )}
     </div>
   );
 }

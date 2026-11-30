@@ -12,8 +12,8 @@ export function Deck() {
 
   return (
     <div className="deck">
-      <section className="panel launcher">
-        <h2 className="panel-title"><Icon name="deck" size={16} /> Mac apps</h2>
+      <section className="launcher">
+        <h2 className="panel-title">Mac apps</h2>
         <div className="deck-apps">
           {apps.map((a) => (
             <button key={a.id} className="app" onClick={() => sendAction("app.open", { id: a.id })} title={a.name}>
@@ -26,12 +26,14 @@ export function Deck() {
       </section>
       <div className="deck-side">
         <MediaPanel />
-        <section className="panel deck-actions">
+        <section className="deck-actions">
           <h2 className="panel-title">Mac controls</h2>
           <div className="deck-keys">
             {mic?.available && (
               <button
                 className={`key ${mic.muted ? "key-on" : ""}`}
+                aria-label="Mute microphone"
+                aria-pressed={mic.muted}
                 onClick={() => sendAction("mic.mute", { muted: !mic.muted })}
               >
                 <MicIcon muted={mic.muted} />
@@ -46,7 +48,7 @@ export function Deck() {
           {shortcuts.length > 0 && (
             <div className="deck-shortcuts">
               {shortcuts.map((name) => (
-                <button key={name} onClick={() => sendAction("shortcut.run", { name })}>
+                <button key={name} title={name} onClick={() => sendAction("shortcut.run", { name })}>
                   <Icon name="shortcut" size={16} />
                   <span>{name}</span>
                 </button>

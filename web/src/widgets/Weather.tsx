@@ -11,12 +11,10 @@ export function Weather() {
 
   return (
     <div className="weather">
-      <span className="weather-icon"><Icon name={icon} size={23} /></span>
+      <Icon name={icon} size={19} />
       <span className="weather-temp">{w.temp}°</span>
-      <div className="weather-detail">
-        <span className="weather-cond">{w.condition}</span>
-        <span className="weather-range">H {w.high}° / L {w.low}°</span>
-      </div>
+      <span className="weather-cond">{w.condition}</span>
+      <span className="weather-range">H {w.high}° / L {w.low}°</span>
     </div>
   );
 }

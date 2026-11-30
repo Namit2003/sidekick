@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../app/Icon";
-import { sendAction, useTopic } from "../app/socket";
+import { sendAction } from "../app/socket";
 
-type NowPlaying = {
+export type Track = {
   title: string;
   artist: string;
   album: string;
@@ -13,14 +13,21 @@ type NowPlaying = {
   artwork: string | null;
 };
 
-function position(np: NowPlaying, now: number): number | null {
+function position(np: Track, now: number): number | null {
   if (np.elapsed === null || !np.duration) return null;
   const drift = np.playing && np.timestamp ? now / 1000 - np.timestamp : 0;
-  return Math.min(np.duration, np.elapsed + drift);
+  return Math.max(0, Math.min(np.duration, np.elapsed + drift));
 }
 
-export function NowPlaying() {
-  const np = useTopic<NowPlaying | null>("now_playing");
+function formatPosition(seconds: number): string {
+  const whole = Math.floor(seconds);
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor(whole / 60) % 60;
+  const remainder = String(whole % 60).padStart(2, "0");
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${remainder}` : `${minutes}:${remainder}`;
+}
+
+export function NowPlaying({ track: np }: { track: Track | null | undefined }) {
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -57,9 +64,15 @@ export function NowPlaying() {
           </button>
         </div>
       </div>
-      {progress !== null && (
-        <div className="np-progress">
-          <div style={{ width: `${progress * 100}%` }} />
+      {progress !== null && pos !== null && np.duration !== null && (
+        <div className="np-timeline">
+          <span>{formatPosition(pos)}</span>
+          <div className="np-progress" role="progressbar" aria-label="Playback progress"
+            aria-valuetext={`${formatPosition(pos)} of ${formatPosition(np.duration)}`}
+            aria-valuenow={Math.round(progress * 100)}>
+            <div style={{ width: `${progress * 100}%` }} />
+          </div>
+          <span>{formatPosition(np.duration)}</span>
         </div>
       )}
     </div>

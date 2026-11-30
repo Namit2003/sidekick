@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTopic } from "../app/socket";
+import { formatCountdown } from "../app/time";
 
 type Window = { used: number; resets_at: number | null };
 type Quota = { five_hour?: Window; week?: Window; credits?: number; plan?: string; updated?: number };
@@ -9,29 +10,27 @@ export type Agents = Record<"claude" | "codex", { quota: Quota | null; sessions:
 
 const LABELS = { claude: "Claude Code", codex: "Codex" } as const;
 const MAX_SESSIONS = 3;
-const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric" });
-
-function resetsIn(at: number | null, now: number): string {
-  if (!at) return "";
-  const ms = at * 1000;
-  if (ms <= now) return "reset";
-  return ms - now < 86400000 ? `resets ${timeFmt.format(ms)}` : `resets ${dayFmt.format(ms)}`;
-}
+const resetFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
 
 function QuotaRow({ label, w, now }: { label: string; w?: Window; now: number }) {
   if (!w) return null;
-  const expired = !!w.resets_at && w.resets_at * 1000 <= now;
-  const used = expired ? 0 : w.used;
-  const reset = resetsIn(w.resets_at, now);
+  const resetAt = w.resets_at ? w.resets_at * 1000 : null;
+  const expired = resetAt !== null && resetAt <= now;
+  const used = expired ? 0 : Math.min(100, Math.max(0, w.used));
   return (
     <div className="quota">
-      <span className="quota-label">{label}</span>
-      <div className={`quota-bar ${used >= 80 ? "hot" : ""}`}>
-        <div style={{ width: `${Math.min(100, used)}%` }} />
+      <div className="quota-head">
+        <span>{label}</span>
+        <span className="quota-pct">{expired ? "–" : `${w.used}%`}</span>
       </div>
-      <span className="quota-pct">{expired ? "–" : `${used}%`}</span>
-      <span className="quota-reset" title={reset}>{reset}</span>
+      <div className={`quota-bar ${used >= 80 ? "hot" : ""}`} aria-hidden="true">
+        <div style={{ width: `${used}%` }} />
+      </div>
+      {resetAt !== null && (
+        <span className="quota-reset" title={resetFmt.format(resetAt)}>
+          {expired ? "Reset" : `Resets in ${formatCountdown(resetAt - now)}`}
+        </span>
+      )}
     </div>
   );
 }
@@ -39,27 +38,34 @@ function QuotaRow({ label, w, now }: { label: string; w?: Window; now: number })
 function AgentCard({ agent, data, now }: { agent: keyof typeof LABELS; data: Agents["claude"]; now: number }) {
   const q = data.quota;
   return (
-    <section className={`panel agent agent-${agent}`}>
+    <section className={`agent agent-${agent}`}>
       <div className="agent-head">
         <h2 className="agent-name"><span className="agent-mark" aria-hidden="true" />{LABELS[agent]}</h2>
         {q?.credits !== undefined && <span className="agent-meta">{q.credits} credits</span>}
       </div>
-      {q ? (
-        <>
-          <QuotaRow label="5h" w={q.five_hour} now={now} />
-          <QuotaRow label="Week" w={q.week} now={now} />
-        </>
-      ) : (
-        <div className="agent-empty">No quota data yet</div>
-      )}
+      <div className="agent-quotas">
+        {q?.five_hour || q?.week ? (
+          <>
+            <QuotaRow label="5 hours" w={q.five_hour} now={now} />
+            <QuotaRow label="7 days" w={q.week} now={now} />
+          </>
+        ) : (
+          <div className="agent-empty">No quota data yet</div>
+        )}
+      </div>
       <ul className="sessions">
-        {data.sessions.slice(0, MAX_SESSIONS).map((s) => (
-          <li key={s.id} className={s.alert ? `alert-${s.alert.kind}` : s.status}>
-            <span className="session-dot" />
-            <span className="session-project" title={s.project || s.name}>{s.project || s.name || "Session"}</span>
-            <span className="session-note" title={s.alert?.message}>{s.alert ? s.alert.message : s.status === "working" ? "Working" : "Idle"}</span>
-          </li>
-        ))}
+        {data.sessions.slice(0, MAX_SESSIONS).map((s) => {
+          const state = s.alert ? `alert-${s.alert.kind}` : s.status;
+          const note = s.alert?.message || ({ "alert-permission": "Needs approval", "alert-input": "Needs input",
+            "alert-done": "Finished", working: "Working", idle: "Idle" } as const)[state];
+          return (
+            <li key={s.id} className={state}>
+              <span className="session-dot" aria-hidden="true" />
+              <span className="session-project" title={s.project || s.name}>{s.project || s.name || "Session"}</span>
+              <span className="session-note" title={note}>{note}</span>
+            </li>
+          );
+        })}
         {data.sessions.length === 0 && <li className="agent-empty">No active sessions</li>}
       </ul>
     </section>
@@ -73,7 +79,7 @@ export function AgentsPanel() {
     const id = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(id);
   }, []);
-  if (!agents) return <div className="panel agents-empty">Waiting for agent activity…</div>;
+  if (!agents) return <div className="agents-empty">Waiting for agent activity…</div>;
   return (
     <div className="agents">
       <AgentCard agent="claude" data={agents.claude} now={now} />
@@ -93,12 +99,13 @@ export function AlertBanner({ onOpen, hidden }: { onOpen: () => void; hidden: bo
   );
   if (!alerts.length) return null;
   const top = alerts.sort((x, y) => y.alert.ts - x.alert.ts)[0];
+  const description = [LABELS[top.agent], top.project, top.alert.message || "Needs attention"].filter(Boolean).join(" · ");
   return (
-    <button className="banner" onClick={onOpen}>
+    <button className="banner" onClick={onOpen} title={description} aria-label={`${description}. Open Dev.`}>
       <span className="banner-dot" />
       <b>{LABELS[top.agent]}</b>
       {top.project && <span className="banner-project">{top.project}</span>}
-      <span className="banner-msg">{top.alert.message}</span>
+      <span className="banner-msg">{top.alert.message || "Needs attention"}</span>
       {alerts.length > 1 && <span className="banner-more">+{alerts.length - 1}</span>}
     </button>
   );

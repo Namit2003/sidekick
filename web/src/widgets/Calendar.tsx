@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTopic } from "../app/socket";
+import { formatCountdown } from "../app/time";
 
 type Event = {
   title: string;
@@ -14,15 +15,24 @@ const MAX_SHOWN = 3;
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 
-function when(e: Event, now: Date): string {
+function localDay(date: Date): number {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function when(e: Event, now: Date) {
   const start = new Date(e.start * 1000);
-  const dayDiff = Math.round(
-    (new Date(start).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86400000,
-  );
-  const day = dayDiff <= 0 ? "" : `${dayFmt.format(start)} `;
-  if (e.all_day) return dayDiff <= 0 ? "Today" : dayDiff === 1 ? "Tomorrow" : day.trim();
-  if (e.start * 1000 <= now.getTime()) return "Now";
-  return day + timeFmt.format(start);
+  const remaining = start.getTime() - now.getTime();
+  const days = (localDay(start) - localDay(now)) / 86_400_000;
+  const day = days <= 0 ? "Today" : days === 1 ? "Tomorrow" : dayFmt.format(start);
+  if (e.all_day) return { relative: day, detail: "All day", ongoing: false };
+  if (remaining <= 0) {
+    return { relative: "Now", detail: `Until ${timeFmt.format(e.end * 1000)}`, ongoing: true };
+  }
+  return {
+    relative: days === 0 || remaining < 3_600_000 ? `In ${formatCountdown(remaining)}` : day,
+    detail: timeFmt.format(start),
+    ongoing: false,
+  };
 }
 
 export function Calendar() {
@@ -44,12 +54,15 @@ export function Calendar() {
   return (
     <ul className="calendar">
       {upcoming.map((e) => {
-        const time = when(e, now);
+        const { relative, detail, ongoing } = when(e, now);
         return (
-          <li key={`${e.start}-${e.title}`} className={time === "Now" ? "now" : ""}>
-            <span className="cal-dot" style={{ background: e.color }} aria-hidden="true" />
-            <span className="cal-when" title={time}>{time}</span>
-            <span className="cal-title" title={e.title}>{e.title}</span>
+          <li key={`${e.start}-${e.title}`} className={ongoing ? "now" : ""}>
+            <span className="cal-dot" style={{ color: e.color }} aria-hidden="true" />
+            <span className="cal-event">
+              <span className="cal-title" title={e.title}>{e.title}</span>
+              <span className="cal-detail">{detail}</span>
+            </span>
+            <span className="cal-when">{relative}</span>
           </li>
         );
       })}

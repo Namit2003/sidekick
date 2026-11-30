@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const dateFmt = new Intl.DateTimeFormat(undefined, {
@@ -7,7 +7,7 @@ const dateFmt = new Intl.DateTimeFormat(undefined, {
   month: "long",
 });
 
-export function Clock() {
+export function Clock({ weather }: { weather: ReactNode }) {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -24,12 +24,15 @@ export function Clock() {
   const period = parts.find((p) => p.type === "dayPeriod")?.value;
 
   return (
-    <div className="clock">
-      <div className="clock-time">
-        {time}
+    <section className="clock" aria-label="Time and weather">
+      <time className="clock-time" dateTime={now.toISOString()} aria-label={timeFmt.format(now)}>
+        <span>{time}</span>
         {period && <span className="clock-period">{period}</span>}
+      </time>
+      <div className="clock-details">
+        <span className="clock-date">{dateFmt.format(now)}</span>
+        {weather}
       </div>
-      <div className="clock-date">{dateFmt.format(now)}</div>
-    </div>
+    </section>
   );
 }
