@@ -112,3 +112,10 @@ def test_publish_skips_unchanged_data():
 
     asyncio.run(go())
     assert sent == [1, 2, 1]
+
+
+def test_current_build(tmp_path):
+    from sidekick.main import current_build
+    assert current_build(tmp_path) == ""
+    (tmp_path / "index.html").write_text('<script type="module" crossorigin src="/assets/index-abc.js"></script>')
+    assert current_build(tmp_path) == "/assets/index-abc.js"

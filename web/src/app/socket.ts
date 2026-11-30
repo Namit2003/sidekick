@@ -46,6 +46,20 @@ export function useStatus(): Status {
   return useSyncExternalStore(subscribe, () => status);
 }
 
+// --- updates ---
+/** The installed app can keep an old cached page; reload once when the Mac has a newer build. */
+function reloadIfOutdated(build: string | undefined): void {
+  const mine = document.querySelector<HTMLScriptElement>("script[type=module]")?.getAttribute("src");
+  if (!build || !mine || build === mine) return;
+  try {
+    if (sessionStorage.getItem("sidekick.reloaded") === build) return; // avoid a reload loop
+    sessionStorage.setItem("sidekick.reloaded", build);
+  } catch {
+    return;
+  }
+  location.replace(`/?v=${encodeURIComponent(build)}`);
+}
+
 // --- connection ---
 let ws: WebSocket | null = null;
 
@@ -72,6 +86,7 @@ export function connect(): () => void {
     sock.onmessage = (e) => {
       const msg = JSON.parse(e.data) as Message;
       if (msg.topic === "hello") {
+        reloadIfOutdated((msg.data as { build?: string }).build);
         retry = 0;
         return setStatus("open");
       }

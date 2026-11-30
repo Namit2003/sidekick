@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response, WebSocket, WebSocketDisconnect
@@ -15,6 +16,15 @@ PORT = 8765
 WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
 AUTH_TIMEOUT_S = 5
 MAX_HOOK_BYTES = 256 * 1024
+
+
+def current_build(web_dist: Path) -> str:
+    """The built app's script path; it changes with every web build."""
+    try:
+        match = re.search(r'src="(/assets/[^"]+\.js)"', (web_dist / "index.html").read_text())
+    except OSError:
+        return ""
+    return match.group(1) if match else ""
 
 
 class WebFiles(StaticFiles):
@@ -67,7 +77,8 @@ def create_app(token: str, hub: Hub, hook_token: str = "", web_dist: Path = WEB_
             await websocket.close(code=1008)
             return
 
-        await websocket.send_json({"topic": "hello", "data": {"version": "0.1.0"}, "ts": 0})
+        hello = {"version": "0.1.0", "build": current_build(web_dist)}
+        await websocket.send_json({"topic": "hello", "data": hello, "ts": 0})
         await hub.add(websocket)
         try:
             while True:
