@@ -3,6 +3,8 @@
 import asyncio
 import json
 import re
+from collections.abc import Awaitable, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response, WebSocket, WebSocketDisconnect
@@ -38,8 +40,21 @@ class WebFiles(StaticFiles):
         return response
 
 
-def create_app(token: str, hub: Hub, hook_token: str = "", web_dist: Path = WEB_DIST) -> FastAPI:
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+def create_app(
+    token: str,
+    hub: Hub,
+    hook_token: str = "",
+    web_dist: Path = WEB_DIST,
+    background: Callable[[], Awaitable[None]] | None = None,
+) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        task = asyncio.create_task(background()) if background else None
+        yield
+        if task:
+            task.cancel()
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
     @app.post("/hooks/{agent}/{kind}")
     async def hook(agent: str, kind: str, request: Request) -> Response:

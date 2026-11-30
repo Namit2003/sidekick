@@ -26,6 +26,12 @@ body,
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Moves a few px each minute and dims at night (app/display.ts) */
+.screen {
+  height: 100%;
+  transition: opacity 1.5s, transform 1.5s;
+}
+
 /* Horizontal swipe between pages */
 .pages {
   display: flex;

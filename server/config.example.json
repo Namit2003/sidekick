@@ -13,5 +13,10 @@
     "shortcuts": [
       "Example Shortcut"
     ]
+  },
+  "display": {
+    "dim_from": "23:00",
+    "dim_to": "07:00",
+    "dim_level": 0.3
   }
 }

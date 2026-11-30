@@ -3,6 +3,7 @@ import { Deck } from "../pages/Deck";
 import { Dev } from "../pages/Dev";
 import { Home } from "../pages/Home";
 import { AlertBanner } from "../widgets/Agents";
+import { useDisplayCare } from "./display";
 import { connect, useStatus } from "./socket";
 import { keepAwake } from "./wakeLock";
 
@@ -13,6 +14,7 @@ export function App() {
   const status = useStatus();
   const [page, setPage] = useState(0);
   const pagesRef = useRef<HTMLDivElement>(null);
+  const care = useDisplayCare();
 
   useEffect(() => connect(), []);
   useEffect(() => keepAwake(), []);
@@ -23,7 +25,7 @@ export function App() {
   };
 
   return (
-    <>
+    <div className="screen" style={care.style} onPointerDownCapture={care.onPointerDown}>
       <div className="pages" ref={pagesRef} onScroll={onScroll}>
         {PAGES.map((Page, i) => (
           <section className="page" key={i}>
@@ -44,6 +46,6 @@ export function App() {
         }}
       />
       {status !== "open" && <div className={`status status-${status}`}>{status}</div>}
-    </>
+    </div>
   );
 }
