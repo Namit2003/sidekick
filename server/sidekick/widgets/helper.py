@@ -26,7 +26,7 @@ _writer: asyncio.StreamWriter | None = None
 async def run(hub: Hub) -> None:
     global _writer
     if not APP.is_dir():
-        log.info("helper not built; run scripts/build-helper.sh")
+        log.info("helper not built; run scripts/build-native.sh")
         return
 
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)

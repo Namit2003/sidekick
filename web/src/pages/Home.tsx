@@ -1,5 +1,6 @@
 import { Calendar } from "../widgets/Calendar";
 import { Clock } from "../widgets/Clock";
+import { NowPlaying } from "../widgets/NowPlaying";
 import { Timers } from "../widgets/Timers";
 import { Volume } from "../widgets/Volume";
 import { Weather } from "../widgets/Weather";
@@ -12,6 +13,7 @@ export function Home() {
         <Weather />
       </div>
       <div className="home-side">
+        <NowPlaying />
         <Volume />
         <Calendar />
       </div>

@@ -115,8 +115,74 @@ body,
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 20px;
+  gap: 12px;
   min-width: 0;
+}
+
+/* Now Playing */
+.np {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.np-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
+}
+.np-art {
+  flex: none;
+  width: 92px;
+  height: 92px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #141414;
+}
+.np-info {
+  min-width: 0;
+  flex: 1;
+}
+.np-title,
+.np-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.np-title {
+  font-size: 19px;
+}
+.np-artist {
+  margin-top: 2px;
+  font-size: 15px;
+  color: var(--dim);
+}
+.np-controls {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+  margin-left: -10px;
+}
+.np-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  color: var(--fg);
+}
+.np-controls button:active {
+  background: #262626;
+}
+.np-progress {
+  height: 3px;
+  border-radius: 2px;
+  background: #222;
+  overflow: hidden;
+}
+.np-progress div {
+  height: 100%;
+  background: var(--dim);
 }
 
 /* Calendar */

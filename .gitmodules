@@ -1,0 +1,3 @@
+[submodule "native/mediaremote-adapter"]
+	path = native/mediaremote-adapter
+	url = https://github.com/ungive/mediaremote-adapter.git
