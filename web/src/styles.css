@@ -111,6 +111,21 @@ body,
   color: var(--dim);
 }
 
+/* Weather */
+.weather {
+  margin-top: 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--dim);
+  font-size: 18px;
+}
+.weather-temp {
+  font-size: 30px;
+  font-weight: 300;
+  color: var(--fg);
+}
+
 /* Buttons */
 button {
   font: inherit;
