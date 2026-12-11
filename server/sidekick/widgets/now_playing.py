@@ -1,16 +1,19 @@
 """Now Playing for any app (YouTube Music, Spotify, ...) via mediaremote-adapter.
 
 Runs the adapter's `stream` command while a phone is connected and merges its diffs.
-Controls go through the adapter's `send` command with fixed command numbers.
+Controls go through the adapter's `send` command with fixed command numbers,
+and seeking through its `seek` command.
 """
 
 import asyncio
 import json
 import logging
+import math
 from pathlib import Path
 from typing import Any
 
 from ..hub import Hub
+from . import helper
 
 NATIVE = Path(__file__).resolve().parents[3] / "native"
 SCRIPT = NATIVE / "mediaremote-adapter" / "bin" / "mediaremote-adapter.pl"
@@ -70,19 +73,22 @@ async def run(hub: Hub) -> None:
                 continue
             if isinstance(msg, dict) and msg.get("type") == "data":
                 raw = merge(raw, msg)
-                await hub.publish(TOPIC, summarize(raw))
+                summary = summarize(raw)
+                await hub.publish(TOPIC, summary)
+                await helper.set_audio(hub, bool(summary and summary["playing"]))
         raise ConnectionError(f"adapter exited with {await proc.wait()}")
     finally:
+        await helper.set_audio(hub, False)
         if proc.returncode is None:
             proc.terminate()
             await proc.wait()
 
 
-async def _send(command: int) -> None:
+async def _adapter(*args: str) -> None:
     if not FRAMEWORK.is_dir():
         return
     proc = await asyncio.create_subprocess_exec(
-        PERL, str(SCRIPT), str(FRAMEWORK), "send", str(command),
+        PERL, str(SCRIPT), str(FRAMEWORK), *args,
         stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
     )
     await asyncio.wait_for(proc.wait(), 5)
@@ -90,9 +96,29 @@ async def _send(command: int) -> None:
 
 def _action(command: int):
     async def handler(hub: Hub, args: dict[str, Any]) -> None:
-        await _send(command)
+        await _adapter("send", str(command))
 
     return handler
 
 
-ACTIONS = {action_id: _action(cmd) for action_id, cmd in COMMANDS.items()}
+def seek_micros(hub: Hub, args: dict[str, Any]) -> int | None:
+    """The position to seek to, in microseconds, or None when the request isn't valid.
+    Clamped to the current track's length when it is known."""
+    position = args.get("position")
+    if type(position) not in (int, float) or not math.isfinite(position) or position < 0:
+        return None
+    track = (hub.latest.get(TOPIC) or {}).get("data")
+    if not track:
+        return None  # nothing to seek in
+    if track.get("duration"):
+        position = min(position, track["duration"])
+    return int(position * 1e6)
+
+
+async def seek(hub: Hub, args: dict[str, Any]) -> None:
+    micros = seek_micros(hub, args)
+    if micros is not None:
+        await _adapter("seek", str(micros))
+
+
+ACTIONS = {**{action_id: _action(cmd) for action_id, cmd in COMMANDS.items()}, "media.seek": seek}

@@ -1,3 +1,4 @@
+import pytest
 from sidekick.widgets import now_playing as np
 
 FULL = {
@@ -48,4 +49,32 @@ def test_summarize_nothing_playing():
 
 
 def test_only_fixed_commands_are_exposed():
-    assert set(np.ACTIONS) == {"media.toggle", "media.next", "media.prev"}
+    assert set(np.ACTIONS) == {"media.toggle", "media.next", "media.prev", "media.seek"}
+
+
+class SeekHub:
+    def __init__(self, track):
+        self.latest = {"now_playing": {"data": track}} if track is not None else {}
+
+
+@pytest.mark.parametrize(
+    "position,expected",
+    [
+        (61.5, 61_500_000),
+        (0, 0),
+        (500, 204_000_000),       # clamped to the track length
+        (-1, None),
+        (float("nan"), None),
+        (float("inf"), None),
+        ("61", None),
+        (True, None),
+        (None, None),
+    ],
+)
+def test_seek_validates(position, expected):
+    hub = SeekHub({"title": "A", "duration": 204.0})
+    assert np.seek_micros(hub, {"position": position}) == expected
+
+
+def test_seek_needs_a_track():
+    assert np.seek_micros(SeekHub(None), {"position": 10}) is None

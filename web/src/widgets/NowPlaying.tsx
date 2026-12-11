@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../app/Icon";
 import { sendAction } from "../app/socket";
+import type { Palette } from "./artworkAccent";
+import { ProgressVisualizer, SEEK_HOLD_MS } from "./ProgressVisualizer";
 
 export type Track = {
   title: string;
@@ -15,7 +17,8 @@ export type Track = {
 
 function position(np: Track, now: number): number | null {
   if (np.elapsed === null || !np.duration) return null;
-  const drift = np.playing && np.timestamp ? now / 1000 - np.timestamp : 0;
+  // `now` ticks once a second, so it can be just before a fresh timestamp: never count backwards.
+  const drift = np.playing && np.timestamp ? Math.max(0, now / 1000 - np.timestamp) : 0;
   return Math.max(0, Math.min(np.duration, np.elapsed + drift));
 }
 
@@ -27,14 +30,30 @@ function formatPosition(seconds: number): string {
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${remainder}` : `${minutes}:${remainder}`;
 }
 
-export function NowPlaying({ track: np }: { track: Track | null | undefined }) {
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export function NowPlaying({ track: np, palette, place }: {
+  track: Track | null | undefined;
+  palette: Palette;
+  place: string;
+}) {
   const [now, setNow] = useState(Date.now());
+  // Seconds shown while dragging the bar, and after letting go until the Mac reports the new position.
+  const [scrub, setScrub] = useState<number | null>(null);
 
   useEffect(() => {
     if (!np?.playing) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [np?.playing]);
+
+  useEffect(() => setScrub(null), [np?.elapsed, np?.timestamp]);
+
+  const seek = (seconds: number) => {
+    setScrub(seconds);
+    sendAction("media.seek", { position: seconds });
+    setTimeout(() => setScrub((s) => (s === seconds ? null : s)), SEEK_HOLD_MS);
+  };
 
   if (!np) return <p className="np-empty">{np === null ? "Nothing playing" : "Waiting for media…"}</p>;
   const pos = position(np, now);
@@ -66,12 +85,20 @@ export function NowPlaying({ track: np }: { track: Track | null | undefined }) {
       </div>
       {progress !== null && pos !== null && np.duration !== null && (
         <div className="np-timeline">
-          <span>{formatPosition(pos)}</span>
-          <div className="np-progress" role="progressbar" aria-label="Playback progress"
-            aria-valuetext={`${formatPosition(pos)} of ${formatPosition(np.duration)}`}
-            aria-valuenow={Math.round(progress * 100)}>
-            <div style={{ width: `${progress * 100}%` }} />
-          </div>
+          <span>{formatPosition(scrub ?? pos)}</span>
+          {reducedMotion ? (
+            <div className="np-progress" role="progressbar" aria-label="Playback progress"
+              aria-valuetext={`${formatPosition(pos)} of ${formatPosition(np.duration)}`}
+              aria-valuenow={Math.round(progress * 100)}>
+              <div style={{ width: `${progress * 100}%` }} />
+            </div>
+          ) : (
+            <ProgressVisualizer track={`${np.title}\n${np.artist}\n${np.album}`} timing={np} palette={palette}
+              place={place} onScrub={setScrub} onSeek={seek}
+              aria-label="Playback progress"
+              aria-valuetext={`${formatPosition(pos)} of ${formatPosition(np.duration)}`}
+              aria-valuenow={Math.round(progress * 100)} />
+          )}
           <span>{formatPosition(np.duration)}</span>
         </div>
       )}

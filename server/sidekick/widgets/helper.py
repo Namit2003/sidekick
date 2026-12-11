@@ -1,7 +1,8 @@
-"""Bridge to the native helper app (calendar, volume, mic, deck) over a private Unix socket.
+"""Bridge to the native helper app (calendar, volume, mic, deck, music spectrum) over a
+private Unix socket.
 
 The helper runs only while this collector runs, i.e. while a phone is connected:
-it exits as soon as the socket closes.
+it exits as soon as the socket closes. Its audio tap runs only while media is playing.
 """
 
 import asyncio
@@ -19,10 +20,12 @@ APP = Path(__file__).resolve().parents[3] / "native" / "build" / "SidekickHelper
 SOCKET = CONFIG_DIR / "helper.sock"
 CONNECT_TIMEOUT_S = 30
 MAX_LINE = 2 * 1024 * 1024  # app icons arrive as one line
-EVENTS = {"volume", "mic", "calendar", "calendar_denied", "apps"}
+EVENTS = {"volume", "mic", "calendar", "calendar_denied", "apps", "audio"}
+AUDIO = "audio"
 log = logging.getLogger(__name__)
 
 _writer: asyncio.StreamWriter | None = None
+_audio_wanted = False
 
 
 async def run(hub: Hub) -> None:
@@ -35,9 +38,19 @@ async def run(hub: Hub) -> None:
     os.chmod(CONFIG_DIR, 0o700)
     SOCKET.unlink(missing_ok=True)
     connected: asyncio.Queue[tuple[asyncio.StreamReader, asyncio.StreamWriter]] = asyncio.Queue()
-    server = await asyncio.start_unix_server(
-        lambda r, w: connected.put_nowait((r, w)), path=str(SOCKET), limit=MAX_LINE
-    )
+    taken = False
+
+    def accept(r: asyncio.StreamReader, w: asyncio.StreamWriter) -> None:
+        # One helper only. A helper launched for an earlier, cancelled run can still connect
+        # here after a quick phone reconnect: close any extra so it exits instead of lingering.
+        # Keep listening until the end, too: macOS leaves a connection that is still waiting
+        # in a closed listener's backlog open, so that helper would wait forever.
+        if taken or not connected.empty():
+            w.close()
+        else:
+            connected.put_nowait((r, w))
+
+    server = await asyncio.start_unix_server(accept, path=str(SOCKET), limit=MAX_LINE)
     os.chmod(SOCKET, 0o600)
     writer = None
     try:
@@ -45,23 +58,30 @@ async def run(hub: Hub) -> None:
         proc = await asyncio.create_subprocess_exec("open", "-g", "-j", "-n", str(APP), "--args", str(SOCKET))
         await proc.wait()
         reader, writer = await asyncio.wait_for(connected.get(), CONNECT_TIMEOUT_S)
-        server.close()  # one helper only
+        taken = True
         _writer = writer
         log.info("helper connected")
         await _send({"cmd": "apps.info", "ids": deck.allowed_apps()})
+        if _audio_wanted:
+            await _send({"cmd": "audio.start"})
         while line := await reader.readline():
             try:
                 msg = json.loads(line)
             except ValueError:
                 continue
             event = msg.get("event") if isinstance(msg, dict) else None
+            if event == AUDIO and not _audio_wanted:
+                continue  # a frame still in flight after audio.stop
             if event in EVENTS:
                 await hub.publish(event, msg.get("data"))
         raise ConnectionError("helper exited")
     finally:
         _writer = None
+        hub.latest.pop(AUDIO, None)
         if writer:
             writer.close()
+        while not connected.empty():  # connected, but we were cancelled before taking it
+            connected.get_nowait()[1].close()
         server.close()
         SOCKET.unlink(missing_ok=True)
 
@@ -71,6 +91,21 @@ async def _send(cmd: dict[str, Any]) -> None:
         return
     _writer.write(json.dumps(cmd).encode() + b"\n")
     await _writer.drain()
+
+
+async def set_audio(hub: Hub, on: bool) -> None:
+    """Run the helper's audio tap only while media is playing. Server-side only:
+    the phone cannot turn capture on."""
+    global _audio_wanted
+    if on == _audio_wanted:
+        return
+    _audio_wanted = on
+    try:
+        await _send({"cmd": "audio.start" if on else "audio.stop"})
+    except OSError:
+        pass  # helper going away; it stops capturing when it exits
+    if not on:
+        await hub.publish(AUDIO, None)
 
 
 async def set_volume(hub: Hub, args: dict[str, Any]) -> None:

@@ -59,6 +59,7 @@ Plug in your phone and the dashboard opens on it. The first time:
 
 1. In Chrome's menu, tap **Install**, so it opens full screen like an app.
 2. On the Mac, allow **SidekickHelper** to access your Calendar.
+3. When music first plays, allow **SidekickHelper** to record system audio (macOS 14.2 or later). The progress bar uses it to move with the music. The audio stays on the Mac. Only 64 level numbers a frame go to the phone, and only while something is playing. Each new song gets a random style of the five; tap the progress bar to switch styles yourself, or drag it sideways to seek.
 
 To get a clickable app that starts and stops Sidekick, run `scripts/sidekick.sh install-app`. It adds `Sidekick.app` to `~/Applications`.
 

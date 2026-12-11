@@ -30,6 +30,9 @@ function readToken(): string | null {
 
 // --- store ---
 const latest = new Map<string, unknown>();
+// Streams read by animation loops through peekTopic, not React: no re-render per frame.
+const STREAMS = new Set(["audio"]);
+const received = new Map<string, number>();
 let status: Status = "connecting";
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
@@ -40,6 +43,11 @@ const subscribe = (l: () => void) => {
 
 export function useTopic<T>(topic: string): T | undefined {
   return useSyncExternalStore(subscribe, () => latest.get(topic) as T | undefined);
+}
+
+/** Latest value of a streamed topic and when it arrived (performance.now()), for animation loops. */
+export function peekTopic<T>(topic: string): { data: T | undefined; at: number } {
+  return { data: latest.get(topic) as T | undefined, at: received.get(topic) ?? 0 };
 }
 
 export function useStatus(): Status {
@@ -91,7 +99,8 @@ export function connect(): () => void {
         return setStatus("open");
       }
       latest.set(msg.topic, msg.data);
-      notify();
+      if (STREAMS.has(msg.topic)) received.set(msg.topic, performance.now());
+      else notify();
     };
     sock.onclose = () => {
       if (ws === sock) ws = null;

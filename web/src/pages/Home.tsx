@@ -16,7 +16,7 @@ export function Home() {
         </section>
       </div>
       <div className="home-side">
-        <MediaPanel />
+        <MediaPanel place="home" />
         <section className="calendar-panel">
           <h2 className="panel-title"><Icon name="calendar" size={16} /> Calendar</h2>
           <Calendar />

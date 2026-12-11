@@ -25,7 +25,7 @@ export function Deck() {
         </div>
       </section>
       <div className="deck-side">
-        <MediaPanel />
+        <MediaPanel place="deck" />
         <section className="deck-actions">
           <h2 className="panel-title">Mac controls</h2>
           <div className="deck-keys">

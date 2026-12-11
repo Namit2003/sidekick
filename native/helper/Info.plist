@@ -16,5 +16,7 @@
   <true/>
   <key>NSCalendarsFullAccessUsageDescription</key>
   <string>Sidekick shows your upcoming events on the desk dashboard.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>Sidekick animates the progress bar on your desk dashboard to the music you play. Audio is analysed on this Mac and never recorded.</string>
 </dict>
 </plist>
